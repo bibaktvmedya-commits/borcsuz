@@ -335,3 +335,22 @@ button.wide,.wide{width:100%;margin:4px 0 14px}
 .bank.owed>h3{color:var(--grn)}
 .bank.owed>h3::before{background:var(--grn);box-shadow:0 0 10px var(--grn)}
 .fab svg{width:26px;height:26px;fill:currentColor}
+/* sade özet */
+.hero.compact{padding:16px;gap:0;text-align:left}
+.hero.compact .head{grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto auto;justify-items:start;align-items:center;column-gap:16px;row-gap:2px}
+.hero.compact .ring{width:84px;margin:0;grid-row:1/4}
+.hero.compact .rtxt b{font-size:20px}
+.hero.compact .rtxt span{font-size:10px}
+.hero.compact .big{font-size:clamp(28px,8vw,38px)}
+.hero.compact .finish{font-size:14px;margin:0}
+.hero.compact .finish a.cta{min-height:36px;padding:0 12px;font-size:14px}
+.mcalc{list-style:none;margin:0;padding:0}
+.mcalc li{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:15px}
+.mcalc li span small{display:block;font-size:12px;color:var(--mute)}
+.mcalc li b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.mcalc li.tot{border-bottom:0;padding-top:10px}
+.mcalc li.tot span{font-weight:700}
+.mcalc li.tot b{font-family:Sora,sans-serif;font-size:24px}
+.safe .safe-line{font-size:14px;color:var(--mute);margin:6px 0 12px}
+.safe .safe-line b{color:var(--gold)}
+.safe-empty h2{margin-bottom:4px}

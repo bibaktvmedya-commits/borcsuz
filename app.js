@@ -233,7 +233,7 @@ function renderOzet() {
   $('t-ozet').querySelector('.hero').hidden = fresh0;
 
   // bugün harcayabileceğin
-  $('safeCard').innerHTML = safeHTML(true);
+  $('safeCard').innerHTML = safeHTML(false);
 
   // uyarılar: en acil olan görünür, gerisi tek satırda
   const al = [];
@@ -775,30 +775,35 @@ function upcomingAll(days) {
 let TXT = 'gider', TXC = 'market';
 const monthTx = k => D.tx.filter(t => ym(t.date) === k);
 function fixedMonthly() {
-  const subs = D.subs.filter(s => s.active).reduce((a, s) => a + subMonthly(s), 0);
-  const debt = num(D.set.budget) || DB().filter(d => d.bal > 0.5).reduce((a, d) => a + tl0(minOf(d), d.cur), 0);
-  const sav = D.sav.monthly ? tl0(num(D.sav.monthly), D.sav.cur) : 0;
-  return {subs, debt, sav, all:subs + debt + sav};
+  const subsL = D.subs.filter(s => s.active);
+  const bills = subsL.filter(s => s.kind === 'fatura').reduce((a, s) => a + subMonthly(s), 0);
+  const subs = subsL.filter(s => s.kind === 'abonelik').reduce((a, s) => a + subMonthly(s), 0);
+  const planned = num(D.set.budget) > 0;
+  const debt = planned ? num(D.set.budget) : DB().filter(d => d.bal > 0.5).reduce((a, d) => a + tl0(minOf(d), d.cur), 0);
+  // birikim sadece kullanıcı birikime gerçekten para koyduysa hesaba girer
+  const sav = D.sav.log.some(e => e.type === 'in') && num(D.sav.monthly) > 0 ? tl0(num(D.sav.monthly), D.sav.cur) : 0;
+  return {bills, subs, debt, planned, sav, all:bills + subs + debt + sav};
 }
 function safeCalc() {
-  const k = mkey(), t = today(), now = new Date();
-  const txs = monthTx(k);
-  const incomeTx = txs.filter(x => x.type === 'gelir').reduce((a, x) => a + x.amt, 0);
-  const income = num(D.bud.income) || incomeTx;
-  const varSp = txs.filter(x => x.type === 'gider' && !x.sub);
-  const before = varSp.filter(x => x.date < t).reduce((a, x) => a + x.amt, 0), todaySp = varSp.filter(x => x.date === t).reduce((a, x) => a + x.amt, 0);
+  const k = mkey(), now = new Date();
+  const txs = monthTx(k), gel = txs.filter(x => x.type === 'gelir');
+  // maaş Ayarlar'daki aylık gelirle aynı şey; onun dışındaki gelirler üstüne eklenir
+  const income = num(D.bud.income) > 0 ? num(D.bud.income) + gel.filter(x => x.cat !== 'maas').reduce((a, x) => a + x.amt, 0) : gel.reduce((a, x) => a + x.amt, 0);
+  const spent = txs.filter(x => x.type === 'gider' && !x.sub).reduce((a, x) => a + x.amt, 0);
   const fx = fixedMonthly(), daysLeft = dim(now.getFullYear(), now.getMonth()) - now.getDate() + 1;
-  const left = income - fx.all - before;
-  const perDay = left / daysLeft;
-  return {income, fx, before, todaySp, daysLeft, left:left - todaySp, perDay, todayLeft:perDay - todaySp, spentMonth:txs.filter(x => x.type === 'gider').reduce((a, x) => a + x.amt, 0)};
+  const left = income - fx.all - spent;
+  return {income, fx, spent, daysLeft, left, perDay:left / daysLeft};
 }
-function safeHTML(compact) {
+function safeHTML(withBtn) {
   const c = safeCalc();
-  if (!c.income) return `<div class="safe-empty"><b>Bugün ne kadar harcayabilirsin?</b><span>Aylık gelirini yaz, faturaları, abonelikleri ve borç ödemelerini düşüp sana her gün için bir sınır söyleyeyim.</span><a class="cta" href="#ayar">Gelirimi yaz →</a></div>`;
-  const neg = c.todayLeft < 0;
-  return `<div class="safe-top"><div><span class="sub">Bugün harcayabileceğin</span><div class="sbig ${neg ? 'neg' : ''}">${money(c.todayLeft)}</div></div>${compact ? '<button class="sm" data-act="quick-gider">+ Harcama</button>' : ''}</div>
-    <div class="safe-line">${neg ? `Bugünkü sınırı ${money(-c.todayLeft)} aştın. Yarınki sınırın biraz düşecek.` : `Ay sonuna ${c.daysLeft} gün · ayın kalanı için ${money(Math.max(0, c.left))}`}</div>
-    ${compact ? '' : `<div class="split"><span><b>${money(c.income)}</b>gelir</span><span><b>${money(c.fx.all)}</b>sabit giderler</span><span><b>${money(c.spentMonth)}</b>bu ay harcanan</span></div>`}`;
+  if (!c.income) return `<div class="safe-empty"><h2>Bu ay</h2><span>Aylık gelirini yaz. Borç ödemelerini, faturaları ve harcamalarını düşüp ay sonuna ne kadar kaldığını göstereyim.</span><a class="cta" href="#ayar">Gelirimi yaz →</a></div>`;
+  const row = (l, v, sub) => v ? `<li><span>${l}${sub ? `<small>${sub}</small>` : ''}</span><b>${v > 0 ? '+' : '−'}${money(Math.abs(v))}</b></li>` : '';
+  const neg = c.left < 0;
+  return `<div class="ch"><h2>Bu ay</h2><span class="sub">Ay sonuna ${c.daysLeft} gün</span></div>
+    <ul class="mcalc">${row('Gelir', c.income)}${row('Borç ödemeleri', -c.fx.debt, c.fx.planned ? 'planındaki tutar' : 'asgari ve taksitler')}${row('Faturalar', -c.fx.bills)}${row('Abonelikler', -c.fx.subs)}${row('Birikim', -c.fx.sav)}${row('Harcamaların', -c.spent, 'bu ay şu ana kadar')}
+    <li class="tot"><span>${neg ? 'Açık' : 'Kalan'}</span><b class="${neg ? 'r' : 'g'}">${money(c.left)}</b></li></ul>
+    <p class="safe-line">${neg ? 'Bu ay gelirin giderlerine yetmiyor. Borç planındaki tutarı düşürmeyi ya da kullanmadığın abonelikleri iptal etmeyi düşün.' : `Ay sonuna kadar günde en fazla <b>${money(c.perDay)}</b> harcayabilirsin.`}</p>
+    ${withBtn ? '<button class="sm wide" data-act="quick-gider">+ Harcama ekle</button>' : ''}`;
 }
 function catOver() {
   const sp = {}; for (const t of monthTx(mkey()).filter(x => x.type === 'gider')) sp[t.cat] = (sp[t.cat] || 0) + t.amt;
@@ -1015,7 +1020,7 @@ $('txForm').addEventListener('submit', e => {
   if (!(amt > 0)) { toast('Tutar yaz'); $('txAmt').focus(); return; }
   D.tx.push({id:uid(), type:TXT, amt, cat:TXC, date:$('txDate').value || today(), note:$('txNote').value.trim()});
   $('txAmt').value = ''; $('txNote').value = ''; D.set.welcomed = true; commit();
-  const c = safeCalc(); toast(TXT === 'gider' ? (c.income ? `Kaydedildi. Bugün için kalan ${money(c.todayLeft)}` : 'Harcama kaydedildi') : 'Gelir kaydedildi');
+  const c = safeCalc(); toast(TXT === 'gider' ? (c.income ? `Kaydedildi. Bu ay kalan ${money(c.left)}` : 'Harcama kaydedildi') : 'Gelir kaydedildi');
 });
 $('budEdit').onclick = editBudgets;
 $('addSub').onclick = () => editSub(null);

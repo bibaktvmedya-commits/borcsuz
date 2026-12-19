@@ -31,7 +31,8 @@
   <main>
   <!-- ÖZET: durumum ne? -->
   <section id="t-ozet" class="tab">
-    <div class="hero">
+    <div id="welcome"></div>
+    <div class="hero compact">
       <div class="head">
         <div class="ring g"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="trk" cx="60" cy="60" r="52"/><circle class="arc" id="rArc" cx="60" cy="60" r="52"/></svg><div class="rtxt"><b id="rPct">%0</b><span>ödendi</span></div></div>
         <div class="sub">Kalan toplam borç</div>
@@ -39,7 +40,6 @@
         <div id="hFinish" class="finish"></div>
       </div>
     </div>
-    <div id="welcome"></div>
     <div id="alerts"></div>
     <div class="card safe" id="safeCard"></div>
     <div class="card">
@@ -112,7 +112,7 @@
   <!-- HARCAMA -->
   <section id="t-harcama" class="tab" hidden>
     <div class="bar"><h2>Harcama</h2><a class="btn ghost sm" href="#rapor">Rapor</a></div>
-    <div class="hero slim" id="spendHero"></div>
+    <div class="card safe" id="spendHero"></div>
     <form class="card" id="txForm" autocomplete="off">
       <div class="seg" id="txType"><button type="button" data-v="gider" aria-pressed="true">Gider</button><button type="button" data-v="gelir" aria-pressed="false">Gelir</button></div>
       <label for="txAmt" class="sr">Tutar</label>
