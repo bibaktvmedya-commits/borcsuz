@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Borçsuz</title>
+<meta name="claude:search" content="Borçsuz, telefona yüklenebilen bir borç takip ve borç kapatma uygulaması. Banka banka kredi kartı, kredi, nakit avans ve kişisel borçlarını TL, dolar ya da euro olarak girer; aylık ne kadar ödersen kaç ayda biteceğini görür, ödemeleri ve ertelemeleri kaydeder, son ödeme günü uyarıları alırsın. Abonelik ve fatura takibi, günlük harcama ve bütçe, ödeme takvimi, aylık rapor, rozetler, kredi, nakit avans, asgari ödeme ve birikim hesaplayıcıları, PIN kilidi ve yedekleme içerir. Koyu gece temasında, yeşil ilerleme halkası ve altın rakamlarla sade bir finans uygulaması.">
+<meta name="theme-color" content="#070b16">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Borçsuz">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="lock" hidden>
+  <div class="lockbox">
+    <h1>Borçsuz</h1>
+    <p id="lockMsg">Uygulama kilitli. PIN kodunu gir.</p>
+    <form id="lockForm"><input id="lockPin" type="password" inputmode="numeric" autocomplete="off" aria-label="PIN kodu" maxlength="12"><button type="submit">Aç</button></form>
+    <button class="link" id="forgot">PIN'i unuttum</button>
+  </div>
+</div>
+
+<div id="app" hidden>
+  <header class="top"><h1>Borçsuz</h1><span id="rateLine" class="sub"></span></header>
+
+  <main>
+  <!-- ÖZET: durumum ne? -->
+  <section id="t-ozet" class="tab">
+    <div class="hero">
+      <div class="head">
+        <div class="ring g"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="trk" cx="60" cy="60" r="52"/><circle class="arc" id="rArc" cx="60" cy="60" r="52"/></svg><div class="rtxt"><b id="rPct">%0</b><span>ödendi</span></div></div>
+        <div class="sub">Kalan toplam borç</div>
+        <div class="big" id="hTotal">₺0</div>
+        <div id="hFinish" class="finish"></div>
+      </div>
+    </div>
+    <div id="welcome"></div>
+    <div id="alerts"></div>
+    <div class="card safe" id="safeCard"></div>
+    <div class="card">
+      <div class="ch"><h2>Sıradaki ödemeler</h2><a href="#takvim" class="more">Takvim</a></div>
+      <div id="upcoming"></div>
+    </div>
+  </section>
+
+  <!-- BORÇLAR -->
+  <section id="t-borc" class="tab" hidden>
+    <div class="bar"><h2>Borçlarım</h2><div class="btns"><a class="btn ghost sm" href="#plan">Plan</a><button class="sm" id="addDebt">+ Borç</button></div></div>
+    <div id="debtList"></div>
+    <div id="owedList"></div>
+  </section>
+
+  <!-- PLAN: ayda ne kadar ödersem? -->
+  <section id="t-plan" class="tab" hidden>
+    <div class="bar"><a href="#borc" class="back">‹ Borçlar</a><h2>Borç planı</h2></div>
+    <div class="card">
+      <label for="budget">Her ay borçlara ne kadar ayırabilirsin? (₺)</label>
+      <input id="budget" class="bigin" type="number" inputmode="decimal" min="0" step="100" placeholder="ör. 15000">
+      <div class="result" id="pRes"></div>
+      <p id="tip" class="tip"></p>
+      <div id="tl" class="tl"></div>
+      <details class="more-d"><summary>Ödeme sırası: <span id="stratName"></span></summary>
+        <div class="seg" id="strat"><button data-v="av">Önce yüksek faiz</button><button data-v="sn">Önce küçük borç</button></div>
+        <p class="note" id="stratNote"></p>
+      </details>
+    </div>
+    <div class="card">
+      <h2>Tek bir borç için hesapla</h2>
+      <div class="grid2">
+        <div><label for="kTut">Borç tutarı</label><input id="kTut" type="number" inputmode="decimal" value="100000"></div>
+        <div><label for="kCur">Para birimi</label><select id="kCur"><option value="TRY">TL</option><option value="USD">Dolar</option><option value="EUR">Euro</option></select></div>
+        <div><label for="kAylik">Aylık ödeme</label><input id="kAylik" type="number" inputmode="decimal" value="10000"></div>
+        <div><label for="kHedef">ya da kaç ayda bitsin</label><input id="kHedef" type="number" inputmode="numeric" placeholder="ör. 12"></div>
+      </div>
+      <details class="more-d"><summary>Faiz ayarı</summary>
+        <div class="grid2">
+          <div><label for="kFaiz">Aylık faiz %</label><input id="kFaiz" type="number" inputmode="decimal" step="0.01" value="3.58"></div>
+          <div><label for="kVergi">Faize vergi (KKDF+BSMV)</label><select id="kVergi"><option value="1">Ekle</option><option value="0">Ekleme</option></select></div>
+        </div>
+      </details>
+    </div>
+    <div class="result" id="kRes"></div>
+    <div class="card"><h2>Farklı ödemelerle</h2><div id="kTable" class="tl"></div></div>
+  </section>
+
+  <!-- BİRİKİM -->
+  <section id="t-birikim" class="tab" hidden>
+    <div class="bar"><a href="#daha" class="back">‹ Geri</a><h2>Birikim</h2></div>
+    <div class="hero one">
+      <div class="ring y"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="trk" cx="60" cy="60" r="52"/><circle class="arc" id="sArc" cx="60" cy="60" r="52"/></svg><div class="rtxt"><b id="sPct">%0</b><span>hedefin</span></div></div>
+      <div class="sub" id="sGoalName">Birikim</div>
+      <div class="big" id="sBal">₺0</div>
+      <div class="finish" id="sFinish"></div>
+    </div>
+    <div class="row2"><button id="sIn">+ Para ekle</button><button class="red" id="sOut">− Birikimden çektim</button></div>
+    <details class="card more-d"><summary><h2>Hedefi düzenle</h2></summary>
+      <div class="grid2">
+        <div><label for="gName">Hedefin adı</label><input id="gName" maxlength="40"></div>
+        <div><label for="gCur">Para birimi</label><select id="gCur"><option value="TRY">TL</option><option value="USD">Dolar</option><option value="EUR">Euro</option></select></div>
+        <div><label for="gTarget">Hedef tutar</label><input id="gTarget" type="number" inputmode="decimal" min="0"></div>
+        <div><label for="gMonthly">Her ay biriktireceğin</label><input id="gMonthly" type="number" inputmode="decimal" min="0"></div>
+      </div>
+    </details>
+    <div class="card"><h2>Hareketler</h2><ul id="sLog" class="log"></ul></div>
+  </section>
+
+  <!-- HARCAMA -->
+  <section id="t-harcama" class="tab" hidden>
+    <div class="bar"><h2>Harcama</h2><a class="btn ghost sm" href="#rapor">Rapor</a></div>
+    <div class="hero slim" id="spendHero"></div>
+    <form class="card" id="txForm" autocomplete="off">
+      <div class="seg" id="txType"><button type="button" data-v="gider" aria-pressed="true">Gider</button><button type="button" data-v="gelir" aria-pressed="false">Gelir</button></div>
+      <label for="txAmt" class="sr">Tutar</label>
+      <input id="txAmt" class="bigin" type="number" inputmode="decimal" step="any" min="0" placeholder="₺0" required>
+      <div class="chips" id="txCats"></div>
+      <div class="grid2"><div><label for="txNote">Not</label><input id="txNote" maxlength="50" placeholder="ör. haftalık market"></div><div><label for="txDate">Tarih</label><input id="txDate" type="date"></div></div>
+      <button type="submit" class="wide">Kaydet</button>
+    </form>
+    <div class="card"><div class="ch"><h2>Kategori bütçeleri</h2><button class="sm ghost" id="budEdit">Düzenle</button></div><div id="catBars"></div></div>
+    <div class="card"><h2>Bu ayın hareketleri</h2><div id="txList"></div></div>
+  </section>
+
+  <!-- ABONELİK & FATURA -->
+  <section id="t-abone" class="tab" hidden>
+    <div class="bar"><h2>Abonelik ve faturalar</h2><button class="sm" id="addSub">+ Ekle</button></div>
+    <div class="hero slim" id="subHero"></div>
+    <div id="subInsight"></div>
+    <div id="subList"></div>
+  </section>
+
+  <!-- TAKVİM -->
+  <section id="t-takvim" class="tab" hidden>
+    <div class="bar"><a href="#daha" class="back">‹ Geri</a><h2>Ödeme takvimi</h2></div>
+    <div class="card">
+      <div class="calnav"><button class="sm ghost" id="calPrev" aria-label="Önceki ay">‹</button><b id="calTitle"></b><button class="sm ghost" id="calNext" aria-label="Sonraki ay">›</button></div>
+      <div class="cal" id="cal"></div>
+      <div class="legend"><span><i class="dot d"></i>Borç</span><span><i class="dot f"></i>Fatura</span><span><i class="dot a"></i>Abonelik</span><span><i class="dot g"></i>Harcama</span></div>
+    </div>
+    <div class="card"><h2 id="calDayT"></h2><div id="calDay"></div></div>
+  </section>
+
+  <!-- RAPOR -->
+  <section id="t-rapor" class="tab" hidden>
+    <div class="bar"><a href="#harcama" class="back">‹ Geri</a><h2>Aylık rapor</h2></div>
+    <div class="card"><div class="calnav"><button class="sm ghost" id="repPrev" aria-label="Önceki ay">‹</button><b id="repTitle"></b><button class="sm ghost" id="repNext" aria-label="Sonraki ay">›</button></div></div>
+    <div id="report"></div>
+  </section>
+
+  <!-- BAŞARILAR -->
+  <section id="t-basari" class="tab" hidden>
+    <div class="bar"><a href="#daha" class="back">‹ Geri</a><h2>Başarılar</h2></div>
+    <div id="badges" class="badges"></div>
+  </section>
+
+  <!-- DAHA FAZLA -->
+  <section id="t-daha" class="tab" hidden>
+    <div class="bar"><h2>Daha fazla</h2></div>
+    <div class="menu">
+      <a href="#plan"><b>Borç planı</b><span>Ayda ne kadar ödersem ne zaman biter</span></a>
+      <a href="#birikim"><b>Birikim</b><span>Hedefin, biriktirdiğin ve çektiğin para</span></a>
+      <a href="#takvim"><b>Ödeme takvimi</b><span>Borç, fatura ve abonelikler gün gün</span></a>
+      <a href="#rapor"><b>Aylık rapor</b><span>Gelir, gider ve kategoriler</span></a>
+      <a href="#basari"><b>Başarılar</b><span id="badgeCount">Rozetlerin ve serin</span></a>
+    </div>
+    <div class="menu">
+      <a href="#hesap-kredi"><b>Kredi hesaplama</b><span>Taksit, toplam geri ödeme, vergiler</span></a>
+      <a href="#hesap-avans"><b>Nakit avans hesaplama</b><span>Çekeceğin paranın gerçek maliyeti</span></a>
+      <a href="#hesap-asgari"><b>Asgari ödeme hesaplama</b><span>Kartında asgari ne kadar, hep asgari ödersen ne olur</span></a>
+    </div>
+    <div class="menu">
+      <a href="#ayar"><b>Ayarlar</b><span>Döviz kuru, PIN kilidi, hatırlatmalar, yedek</span></a>
+    </div>
+  </section>
+
+  <!-- HESAPLA (Daha fazla altından) -->
+  <section id="t-hesap" class="tab" hidden>
+    <div class="bar"><a href="#daha" class="back">‹ Geri</a></div>
+    <div class="calc" id="c-kredi">
+      <div class="card">
+        <h2>Kredi hesaplama</h2>
+        <div class="grid2">
+          <div><label for="crTut">Kredi tutarı (₺)</label><input id="crTut" type="number" inputmode="decimal" value="100000"></div>
+          <div><label for="crVade">Vade (ay)</label><input id="crVade" type="number" inputmode="numeric" value="24"></div>
+          <div><label for="crFaiz">Aylık faiz %</label><input id="crFaiz" type="number" inputmode="decimal" step="0.01" value="3.29"></div>
+          <div><label for="crTur">Kredi türü</label><select id="crTur"><option value="ihtiyac">İhtiyaç</option><option value="konut">Konut (vergisiz)</option><option value="tasit">Taşıt</option><option value="ticari">Ticari</option></select></div>
+        </div>
+      </div>
+      <div class="result" id="crRes"></div>
+      <details class="card more-d"><summary><h2>Ödeme tablosu</h2></summary><div class="scroll"><table id="crTable"></table></div></details>
+    </div>
+    <div class="calc" id="c-avans" hidden>
+      <div class="card">
+        <h2>Nakit avans hesaplama</h2>
+        <div class="grid2">
+          <div><label for="avTut">Çekilecek tutar (₺)</label><input id="avTut" type="number" inputmode="decimal" value="20000"></div>
+          <div><label for="avVade">Taksit sayısı</label><input id="avVade" type="number" inputmode="numeric" value="6"></div>
+          <div class="full2"><label for="avFaiz">Aylık faiz % (boş: yasal üst sınır)</label><input id="avFaiz" type="number" inputmode="decimal" step="0.01"></div>
+        </div>
+      </div>
+      <div class="result" id="avRes"></div>
+    </div>
+    <div class="calc" id="c-asgari" hidden>
+      <div class="card">
+        <h2>Asgari ödeme hesaplama</h2>
+        <div class="grid2">
+          <div><label for="asLimit">Kart limiti (₺)</label><input id="asLimit" type="number" inputmode="decimal" value="80000"></div>
+          <div><label for="asBorc">Ekstre borcu (₺)</label><input id="asBorc" type="number" inputmode="decimal" value="40000"></div>
+          <div class="full2"><label for="asFaiz">Aylık faiz % (boş: yasal üst sınır)</label><input id="asFaiz" type="number" inputmode="decimal" step="0.01"></div>
+        </div>
+      </div>
+      <div class="result" id="asRes"></div>
+    </div>
+  </section>
+
+  <!-- AYARLAR (Daha fazla altından) -->
+  <section id="t-ayar" class="tab" hidden>
+    <div class="bar"><a href="#daha" class="back">‹ Geri</a></div>
+    <div class="card">
+      <h2>Döviz kurları</h2>
+      <div class="grid2">
+        <div><label for="rUSD">1 Dolar (₺)</label><input id="rUSD" type="number" inputmode="decimal" step="0.01"></div>
+        <div><label for="rEUR">1 Euro (₺)</label><input id="rEUR" type="number" inputmode="decimal" step="0.01"></div>
+        <div class="full2"><label for="rXAU">1 gram altın (₺)</label><input id="rXAU" type="number" inputmode="decimal" step="0.01"></div>
+      </div>
+      <p class="note" id="rNote"></p>
+      <button id="rFetch">İnternetten güncelle</button>
+    </div>
+    <div class="card">
+      <h2>Aylık gelir</h2>
+      <label for="income">Maaş ve düzenli gelirlerin toplamı (₺)</label><input id="income" type="number" inputmode="decimal" min="0" step="100">
+      <p class="note">“Bugün harcayabileceğin” tutarı bununla hesaplanır.</p>
+    </div>
+    <div class="card">
+      <h2>Uygulama kilidi</h2>
+      <p class="note" id="pinNote"></p>
+      <div class="row2"><button id="pinSet">PIN koy</button><button class="ghost" id="pinOff">PIN'i kaldır</button></div>
+    </div>
+    <div class="card">
+      <h2>Hatırlatmalar</h2>
+      <label class="chk"><input type="checkbox" id="nOn"> Ödeme günü yaklaşınca bildirim göster</label>
+      <div class="inline"><label for="nDays">Kaç gün önce</label><input id="nDays" type="number" inputmode="numeric" min="0" max="15"></div>
+      <p class="note">Uygulama kapalıyken de hatırlatsın istersen ödeme günlerini telefon takvimine ekle.</p>
+      <button class="ghost" id="ics">Takvime ekle</button>
+    </div>
+    <div class="card">
+      <h2>Yedek</h2>
+      <p class="note">Veriler yalnızca bu telefonda durur. Telefon değiştirmeden önce yedek al.</p>
+      <div class="row2"><button id="bExport">Yedeği indir</button><label class="btn ghost" for="bImport">Yedekten yükle</label></div>
+      <input id="bImport" type="file" accept=".json,application/json" hidden>
+      <button class="ghost" id="bCopy">Panoya kopyala</button>
+    </div>
+    <details class="card more-d">
+      <summary><h2>Gelişmiş: faiz ve asgari oranları</h2></summary>
+      <p class="note">Aralık 2026 kurallarıdır. Değişirse buradan güncelle.</p>
+      <div class="grid2">
+        <div><label for="o1">Asgari, limit ≤ ₺100 bin (%)</label><input id="o1" data-o="min1" type="number" inputmode="decimal"></div>
+        <div><label for="o2">Asgari, ₺100–200 bin (%)</label><input id="o2" data-o="min2" type="number" inputmode="decimal"></div>
+        <div><label for="o3">Asgari, limit > ₺200 bin (%)</label><input id="o3" data-o="min3" type="number" inputmode="decimal"></div>
+        <div><label for="o4">Kart faizi, borç &lt; ₺30 bin</label><input id="o4" data-o="kf1" type="number" inputmode="decimal" step="0.01"></div>
+        <div><label for="o5">Kart faizi, ₺30–180 bin</label><input id="o5" data-o="kf2" type="number" inputmode="decimal" step="0.01"></div>
+        <div><label for="o6">Kart faizi, > ₺180 bin</label><input id="o6" data-o="kf3" type="number" inputmode="decimal" step="0.01"></div>
+        <div><label for="o7">Nakit avans faizi</label><input id="o7" data-o="av" type="number" inputmode="decimal" step="0.01"></div>
+        <div><label for="o8">Gecikme farkı (puan)</label><input id="o8" data-o="gec" type="number" inputmode="decimal" step="0.01"></div>
+        <div><label for="o9">KKDF (%)</label><input id="o9" data-o="kkdf" type="number" inputmode="decimal"></div>
+        <div><label for="o10">BSMV (%)</label><input id="o10" data-o="bsmv" type="number" inputmode="decimal"></div>
+      </div>
+      <button class="ghost" id="oReset">Varsayılanlara dön</button>
+    </details>
+    <details class="card more-d">
+      <summary><h2>Tüm verileri sil</h2></summary>
+      <button class="red" id="wipe">Her şeyi sil</button>
+    </details>
+    <p class="note pad">Gizlilik: Borçsuz hiçbir sunucuya veri göndermez. Bütün bilgilerin yalnızca bu cihazda, istersen PIN ile şifreli durur. Kur bilgisi için yalnızca açık kur servislerine istek atılır.</p>
+    <p class="note pad">Borçsuz finansal danışmanlık değildir. Hesaplar tahminidir; kesin tutarlar için bankanın ekstresine bak.</p>
+  </section>
+  </main>
+
+  <button class="fab" id="fab" aria-label="Hızlı ekle"><svg viewBox="0 0 24 24"><path d="M11 4h2v16h-2zM4 11h16v2H4z"/></svg></button>
+  <nav class="tabs" id="tabs">
+    <button data-t="ozet"><svg viewBox="0 0 24 24"><path d="M3 12l9-8 9 8v9h-6v-6H9v6H3z"/></svg>Özet</button>
+    <button data-t="borc"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20" class="cut"/></svg>Borçlar</button>
+    <button data-t="harcama"><svg viewBox="0 0 24 24"><path d="M4 7h16l-1.5 12.5a2 2 0 0 1-2 1.5h-9a2 2 0 0 1-2-1.5z"/><path d="M8.5 9V6a3.5 3.5 0 0 1 7 0v3" class="cut2"/></svg>Harcama</button>
+    <button data-t="abone"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9h-2a7 7 0 1 1-2.05-4.95L14 10h7V3l-2.64 2.64A8.97 8.97 0 0 0 12 3z"/></svg>Abonelik</button>
+    <button data-t="daha"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2.4"/><circle cx="12" cy="12" r="2.4"/><circle cx="19" cy="12" r="2.4"/></svg>Daha fazla</button>
+  </nav>
+</div>
+
+<div id="dlg" hidden><form id="dlgForm" class="sheet"><h2 id="dlgT"></h2><div id="dlgB"></div><div class="row2" id="dlgBtns"></div></form></div>
+<div id="toast" role="status"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
