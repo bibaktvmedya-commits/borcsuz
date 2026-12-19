@@ -57,9 +57,24 @@
 
   <!-- BORÇLAR -->
   <section id="t-borc" class="tab" hidden>
-    <div class="bar"><h2>Borçlarım</h2><div class="btns"><a class="btn ghost sm" href="#plan">Plan</a><button class="sm" id="addDebt">+ Borç</button></div></div>
-    <div id="debtList"></div>
-    <div id="owedList"></div>
+    <div class="ov">
+      <div class="ov-top"><span class="sub">Kalan borç</span><a href="#plan" class="ov-link">Plan ›</a></div>
+      <div class="ov-mid"><div class="ov-big"><span id="bTotal" class="ovnum">₺0</span></div></div>
+      <div class="ov-pnl" id="bPnl"></div>
+      <div class="pbar big"><i id="bBar"></i></div>
+    </div>
+    <div class="qa">
+      <button data-qa="borc"><span><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span>Borç ekle</button>
+      <button data-qa="odeme"><span><svg viewBox="0 0 24 24"><path d="M12 4v13m0 0l-6-6m6 6l6-6M5 21h14"/></svg></span>Ödeme yap</button>
+      <button data-qa="alacak"><span><svg viewBox="0 0 24 24"><path d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM4 21v-1a6 6 0 016-6h4a6 6 0 016 6v1"/></svg></span>Alacak ekle</button>
+      <button data-qa="plan"><span><svg viewBox="0 0 24 24"><path d="M4 19h16M7 15v-3m5 3V8m5 7V5"/></svg></span>Plan</button>
+    </div>
+    <details class="alloc" id="bAlloc"><summary><span>Borç türleri</span><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2"/></svg><div class="abar" id="bAbar"></div></summary><div id="bAleg"></div></details>
+    <div class="lst">
+      <div class="lst-tabs" id="bTabs"><button data-l="all" aria-pressed="true">Tümü</button><button data-l="kart" aria-pressed="false">Kart</button><button data-l="kredi" aria-pressed="false">Kredi</button><button data-l="diger" aria-pressed="false">Diğer</button><button data-l="alacak" aria-pressed="false">Alacak</button><button data-l="bitti" aria-pressed="false">Biten</button></div>
+      <div id="debtList"></div>
+    </div>
+    <div id="owedList" hidden></div><button id="addDebt" hidden></button>
   </section>
 
   <!-- PLAN: ayda ne kadar ödersem? -->
@@ -118,26 +133,54 @@
 
   <!-- HARCAMA -->
   <section id="t-harcama" class="tab" hidden>
-    <div class="bar"><h2>Harcama</h2><a class="btn ghost sm" href="#rapor">Rapor</a></div>
-    <div class="card safe" id="spendHero"></div>
-    <form class="card" id="txForm" autocomplete="off">
+    <div class="ov">
+      <div class="ov-top"><span class="sub">Bu ay harcanan</span><a href="#rapor" class="ov-rep" aria-label="Aylık rapor"><svg viewBox="0 0 24 24"><path d="M6 2h9l5 5v13a2 2 0 01-2 2H6a2 2 0 01-2-2V4a2 2 0 012-2zm8 1.5V8h4.5M8 12h8M8 16h5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></a></div>
+      <div class="ov-mid"><div class="ov-big"><span id="hSpent" class="ovnum">₺0</span></div><svg class="spark" id="hSpark" viewBox="0 0 120 50" aria-hidden="true"></svg></div>
+      <div class="ov-pnl" id="hPnl"></div>
+      <button class="ov-more" id="hMore" aria-expanded="false" aria-label="Bu ayın hesabını göster"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+      <div class="card safe" id="spendHero" hidden></div>
+    </div>
+    <div class="qa">
+      <button data-qh="gider"><span><svg viewBox="0 0 24 24"><path d="M12 20V7m0 0l-6 6m6-6l6 6M5 3h14"/></svg></span>Gider</button>
+      <button data-qh="gelir"><span><svg viewBox="0 0 24 24"><path d="M12 4v13m0 0l-6-6m6 6l6-6M5 21h14"/></svg></span>Gelir</button>
+      <button id="budEdit"><span><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8M14 4v6M8 14v6"/></svg></span>Bütçe</button>
+      <button data-qa="rapor"><span><svg viewBox="0 0 24 24"><path d="M4 19h16M7 15v-3m5 3V8m5 7V5"/></svg></span>Rapor</button>
+    </div>
+    <form class="card" id="txForm" autocomplete="off" hidden>
       <div class="seg" id="txType"><button type="button" data-v="gider" aria-pressed="true">Gider</button><button type="button" data-v="gelir" aria-pressed="false">Gelir</button></div>
       <label for="txAmt" class="sr">Tutar</label>
       <input id="txAmt" class="bigin" type="number" inputmode="decimal" step="any" min="0" placeholder="₺0" required>
       <div class="chips" id="txCats"></div>
       <div class="grid2"><div><label for="txNote">Not</label><input id="txNote" maxlength="50" placeholder="ör. haftalık market"></div><div><label for="txDate">Tarih</label><input id="txDate" type="date"></div></div>
-      <button type="submit" class="wide">Kaydet</button>
+      <div class="row2" style="margin:0 0 14px"><button type="button" class="ghost" id="txCancel">Vazgeç</button><button type="submit">Kaydet</button></div>
     </form>
-    <div class="card"><div class="ch"><h2>Kategori bütçeleri</h2><button class="sm ghost" id="budEdit">Düzenle</button></div><div id="catBars"></div></div>
-    <div class="card"><h2>Bu ayın hareketleri</h2><div id="txList"></div></div>
+    <details class="alloc" id="hAlloc"><summary><span>Kategoriler</span><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2"/></svg><div class="abar" id="hAbar"></div></summary><div id="catBars"></div></details>
+    <div class="lst">
+      <div class="lst-tabs" id="hTabs"><button data-l="all" aria-pressed="true">Tümü</button><button data-l="gider" aria-pressed="false">Gider</button><button data-l="gelir" aria-pressed="false">Gelir</button><button data-l="oto" aria-pressed="false">Otomatik</button></div>
+      <div id="txList"></div>
+    </div>
   </section>
 
   <!-- ABONELİK & FATURA -->
   <section id="t-abone" class="tab" hidden>
-    <div class="bar"><h2>Abonelik ve faturalar</h2><button class="sm" id="addSub">+ Ekle</button></div>
-    <div class="hero slim" id="subHero"></div>
+    <div class="ov">
+      <div class="ov-top"><span class="sub">Her ay düzenli giden</span><a href="#takvim" class="ov-rep" aria-label="Takvim"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3.5 10h17M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.6"/></svg></a></div>
+      <div class="ov-mid"><div class="ov-big"><span id="aTotal" class="ovnum">₺0</span></div></div>
+      <div class="ov-pnl" id="aPnl"></div>
+    </div>
+    <div class="qa">
+      <button data-qs="abonelik"><span><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span>Abonelik</button>
+      <button data-qs="fatura"><span><svg viewBox="0 0 24 24"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2zM9 7h6M9 11h6M9 15h3"/></svg></span>Fatura</button>
+      <button data-qa="fatura"><span><svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg></span>Ödedim</button>
+      <button data-qa="takvim"><span><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span>Takvim</button>
+    </div>
     <div id="subInsight"></div>
-    <div id="subList"></div>
+    <details class="alloc" id="aAlloc"><summary><span>Dağılım</span><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2"/></svg><div class="abar" id="aAbar"></div></summary><div id="aAleg"></div></details>
+    <div class="lst">
+      <div class="lst-tabs" id="aTabs"><button data-l="all" aria-pressed="true">Tümü</button><button data-l="abonelik" aria-pressed="false">Abonelik</button><button data-l="fatura" aria-pressed="false">Fatura</button><button data-l="iptal" aria-pressed="false">İptal</button></div>
+      <div id="subList"></div>
+    </div>
+    <div id="subHero" hidden></div><button id="addSub" hidden></button>
   </section>
 
   <!-- TAKVİM -->

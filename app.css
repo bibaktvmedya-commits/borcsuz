@@ -433,3 +433,23 @@ button.lt{display:grid;justify-items:start;justify-content:stretch;align-content
 .lst-tabs{gap:14px}
 .lst-tabs button{font-size:15px}
 .lst-cal{flex:none;width:32px}
+/* diğer ekranlar: aynı düzen */
+.ovnum{font-family:Sora,sans-serif;font-size:clamp(30px,9vw,46px);font-weight:800;letter-spacing:-.02em;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ov-link{margin-left:auto;color:var(--grn);font-weight:700;text-decoration:none;min-height:40px;display:grid;place-items:center;font-size:15px}
+.ov-pnl .sub{font-size:14px}
+.pbar.big{height:8px;border-radius:99px;background:rgba(255,255,255,.07);overflow:hidden;margin:8px 0 4px;display:block}
+.pbar.big i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--grn2),var(--grn))}
+.lrow{grid-template-areas:"av t a" ". pb pb" ". b b"}
+.lpb{grid-area:pb;height:4px;border-radius:99px;background:rgba(255,255,255,.07);overflow:hidden}
+.lpb i{display:block;height:100%;background:var(--grn);border-radius:99px}
+.lrow:not(:has(.lpb)){grid-template-areas:"av t a" ". b b"}
+.lrow.nob:not(:has(.lpb)){grid-template-areas:"av t a"}
+.lrow.nob:has(.lpb){grid-template-areas:"av t a" ". pb pb"}
+.lrow .more-box{grid-column:1/-1;margin:0}
+.lb:empty{display:none}
+.lrow.tx{padding:10px 0}
+.av.ic{border-radius:50%;width:36px;height:36px;font-size:15px;color:#08101f}
+.la .xdel{background:none;box-shadow:none;border:0;padding:0;min-height:28px;width:auto;color:var(--mute);font-size:18px;justify-self:end;line-height:1}
+.lst .dayh{margin-top:14px}
+.lst .chips{margin:4px 0 14px}
+.qa{margin-top:4px}
