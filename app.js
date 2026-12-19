@@ -205,34 +205,55 @@ function setRing(id, p) {
   const a = $(id + 'Arc'); a.style.strokeDasharray = c; a.style.strokeDashoffset = c * (1 - v / 100);
   $(id + 'Pct').textContent = '%' + Math.round(v);
 }
+let LST = 'all', OVCUR = 'TRY';
+const TYPE_SHORT = {kart:'Kart', kredi:'Kredi', avans:'Avans', kmh:'KMH', kisi:'Kişi', diger:'Diğer'};
+function mm(v, cur = 'TRY') { return D.set.hide ? '••••' : money(v, cur); }
+function debtTL(d) { return toTL(d.bal, d.cur); }
 function renderOzet() {
   const live = DB().filter(d => d.bal > 0.5);
   let total = 0, missing = false;
-  for (const d of live) { const v = toTL(d.bal, d.cur); if (v === null) missing = true; else total += v; }
-  $('hTotal').textContent = money(total);
-  let st = 0, bl = 0;
-  for (const d of DB()) { const a = toTL(d.start || d.bal, d.cur), b = toTL(d.bal, d.cur); if (a !== null && b !== null) { st += a; bl += b; } }
-  setRing('r', st > 0 ? (1 - bl / st) * 100 : 0);
+  for (const d of live) { const v = debtTL(d); if (v === null) missing = true; else total += v; }
+  // para birimi seçimi: kuru girilmiş olanlar arasında döner
+  if (OVCUR !== 'TRY' && !rate(OVCUR)) OVCUR = 'TRY';
+  $('curb').textContent = OVCUR === 'XAU' ? 'gr altın' : OVCUR;
+  $('hTotal').textContent = mm(OVCUR === 'TRY' ? total : total / rate(OVCUR), OVCUR);
+  // bu ay ödenen (borsa ekranlarındaki günlük kâr/zarar satırının karşılığı)
+  const k = mkey();
+  const paid = D.pays.filter(p => p.kind !== 'skip' && ym(p.date) === k).reduce((a, p) => { const d = D.debts.find(x => x.id === p.debt); return a + (d && d.type !== 'alacak' ? tl0(p.amt, d.cur) : 0); }, 0);
+  const pct0 = total + paid > 0 ? paid / (total + paid) * 100 : 0;
+  $('pnl').innerHTML = DB().length ? `<span class="u">Bu ay ödenen</span> <b class="${paid ? 'g' : ''}">${paid ? '−' : ''}${mm(paid)} (${'%' + pct0.toLocaleString('tr-TR', {maximumFractionDigits:2})})</b> <i>›</i>` : '';
+  // küçük grafik: son 6 ay sonundaki toplam borç (sonradan yapılan ödemeler geri eklenerek)
+  const pts = [], first = DB().reduce((a, d) => (d.created || today()) < a ? d.created : a, today()).slice(0, 7);
+  for (let m = -5; m <= 0; m++) {
+    if (m < 0 && mkey(m) < first) continue;
+    const end = m === 0 ? today() : (() => { const x = new Date(); x.setDate(1); x.setMonth(x.getMonth() + m + 1); x.setDate(0); return iso(x); })();
+    let v = 0;
+    for (const d of DB()) { if ((d.created || '0') > end) continue; const after = D.pays.filter(p => p.debt === d.id && p.kind !== 'skip' && p.date > end).reduce((a, p) => a + p.amt, 0); v += tl0(d.bal + after, d.cur); }
+    pts.push(v);
+  }
+  const mx = Math.max(...pts), mn = Math.min(...pts), rg = mx - mn || 1;
+  const path = pts.map((v, i) => `${i ? 'L' : 'M'}${(i * 114 / (pts.length - 1) + 3).toFixed(1)} ${(mx === mn ? 25 : 6 + (mx - v) / rg * 38).toFixed(1)}`).join('');
+  $('spark').innerHTML = DB().length && pts.length > 1 ? `<path d="${path}" class="${pts.at(-1) <= pts[0] ? 'down' : 'up'}"/>` : '';
   const sim = simulate(D.debts, num(D.set.budget), D.set.strat);
   const fin = $('hFinish');
-  fin.className = 'finish';
   if (!DB().length) fin.innerHTML = '<a class="cta" href="#borc">Borçlarını ekleyerek başla →</a>';
   else if (!live.length) fin.textContent = 'Tebrikler, borçsuzsun!';
-  else if (!num(D.set.budget)) fin.innerHTML = '<a class="cta" href="#plan">Ne zaman biteceğini gör →</a>';
-  else if (!sim.ok) { fin.className = 'finish bad'; fin.innerHTML = `Aylık tutar yetmiyor. <a class="cta" href="#plan">Planı düzelt →</a>`; }
-  else fin.innerHTML = `<b>${esc(monthName(sim.months - 1))}</b> sonunda borçsuzsun`;
+  else if (!num(D.set.budget)) fin.innerHTML = '<a href="#plan">Ne zaman biteceğini gör ›</a>';
+  else if (!sim.ok) fin.innerHTML = '<a href="#plan" class="r">Aylık tutar yetmiyor, planı düzelt ›</a>';
+  else fin.innerHTML = `<a href="#plan"><b>${esc(monthName(sim.months - 1))}</b> sonunda borçsuzsun ›</a>`;
+  $('eye').classList.toggle('off', !!D.set.hide);
 
   // ilk açılış rehberi
   const fresh0 = !D.set.welcomed && !D.debts.length && !D.subs.length && !D.tx.length;
   $('welcome').innerHTML = fresh0 ? `<div class="card welcome"><h2>Borçsuz'a hoş geldin</h2>
     <p class="note">Üç adımda başla. Her şey yalnızca bu telefonda kalır.</p>
     <ol class="steps"><li><a href="#borc"><b>Borçlarını ekle</b><span>Kart, kredi, nakit avans, kişiler</span></a></li>
-    <li><a href="#ayar"><b>Aylık gelirini yaz</b><span>Günlük harcama sınırın hesaplansın</span></a></li>
+    <li><a href="#ayar"><b>Aylık gelirini yaz</b><span>Ay sonuna ne kalacağı hesaplansın</span></a></li>
     <li><a href="#abone"><b>Aboneliklerini ekle</b><span>Unutulan ödemeler görünür olsun</span></a></li></ol>
     <div class="row2" style="margin:12px 0 4px"><button data-act="sample">Örnekle keşfet</button><button class="ghost" data-act="skipwelcome">Kendim başlayacağım</button></div></div>` : '';
-  $('t-ozet').querySelector('.hero').hidden = fresh0;
+  $('ov').hidden = fresh0;
 
-  // bugün harcayabileceğin
+  // bu ayın hesabı: aşağı ok ile açılır
   $('safeCard').innerHTML = safeHTML(false);
 
   // uyarılar: en acil olan görünür, gerisi tek satırda
@@ -251,9 +272,43 @@ function renderOzet() {
   const one = ([t, b]) => `<div class="alert"><b>${esc(t)}</b>${esc(b)}</div>`;
   $('alerts').innerHTML = !al.length ? '' : one(al[0]) + (al.length > 1 ? `<details class="alerts-more"><summary>${al.length - 1} uyarı daha</summary>${al.slice(1).map(one).join('')}</details>` : '');
 
-  // sıradaki ödemeler: borç + fatura + abonelik, en fazla 3
-  const ups = upcomingAll(31).filter(u => !u.done).slice(0, 3);
-  $('upcoming').innerHTML = ups.length ? ups.map(upHTML).join('') : `<p class="empty">${D.debts.some(d => d.due) || D.subs.length ? 'Bu ay yaklaşan ödeme yok.' : 'Borç, fatura ve aboneliklerini ekleyince ödeme günleri burada sırayla görünür.'}</p>`;
+  // dağılım çubuğu: borçlar bankaya göre
+  const by = {};
+  for (const d of live) { const v = debtTL(d); if (v) by[d.bank || TYPES[d.type]] = (by[d.bank || TYPES[d.type]] || 0) + v; }
+  const parts = Object.entries(by).sort((a, b) => b[1] - a[1]);
+  $('alloc').hidden = !parts.length;
+  $('abar').innerHTML = parts.map(([n, v]) => `<i style="flex:${v};background:${avColor(n)}"></i>`).join('');
+  $('aleg').innerHTML = parts.map(([n, v]) => `<div class="aleg"><span><i style="background:${avColor(n)}"></i>${esc(n)}</span><b>${mm(v)}</b><small>%${Math.round(v / total * 100)}</small></div>`).join('');
+
+  // liste
+  $('lstTabs').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.l === LST));
+  const rows = [];
+  if (LST === 'all' || LST === 'borc') for (const d of live) { const di = dueInfo(d); rows.push({kind:'borc', d, date:di ? di.date : null, late:di && di.st === 'late', days:di ? di.days : null, handled:di && di.handled}); }
+  for (const s of D.subs.filter(x => x.active)) {
+    if (LST === 'borc' || (LST === 'fatura' && s.kind !== 'fatura') || (LST === 'abone' && s.kind !== 'abonelik')) continue;
+    const n = subNext(s); rows.push({kind:s.kind, s, date:n.date, late:n.late, days:n.days});
+  }
+  rows.sort((a, b) => (a.date ? a.date - b.date : 1e15) - (b.date ? 0 : 1e15));
+  $('upcoming').innerHTML = rows.length ? rows.map(lstRow).join('') : `<p class="empty">${LST === 'all' ? 'Borç, fatura ve aboneliklerini ekleyince burada ödeme sırasına göre görünür.' : 'Bu grupta kayıt yok.'}</p>
+    ${LST === 'all' || LST === 'borc' ? '<button class="sm" data-act="add">+ Borç ekle</button>' : '<button class="sm" data-qa="abone">+ Ekle</button>'}`;
+}
+function whenTxt(r) {
+  if (r.days === null) return 'Ödeme günü yok';
+  if (r.kind === 'borc' && r.handled) return `Bu ay ödendi · sonraki ${r.date.getDate()} ${MONTHS[r.date.getMonth()]}`;
+  if (r.late) return `<span class="r">${-r.days} gün gecikti</span>`;
+  return `${r.date.getDate()} ${MONTHS[r.date.getMonth()]} · ${r.days === 0 ? 'bugün' : r.days + ' gün kaldı'}`;
+}
+function lstRow(r) {
+  if (r.kind === 'borc') {
+    const d = r.d, tl = d.cur !== 'TRY' && debtTL(d) !== null ? `<small>${mm(debtTL(d))}</small>` : '';
+    return `<div class="lrow">${avatar(d.bank || d.name)}<button class="lt" data-edit="${d.id}"><b>${esc(d.bank || d.name)} <span class="tag">${TYPE_SHORT[d.type] || ''}</span></b><span>${whenTxt(r)}</span></button>
+      <div class="la"><b>${mm(d.bal, d.cur)}</b>${tl}</div>
+      <div class="lb">${r.handled ? '' : `<button class="sm ghost" data-skip="${d.id}">Ertele</button>`}<button class="sm ghost" data-pay="${d.id}">Öde</button></div></div>`;
+  }
+  const s = r.s;
+  return `<div class="lrow ${s.kind === 'abonelik' ? 'nob' : ''}">${avatar(s.name)}<button class="lt" data-subedit="${s.id}"><b>${esc(s.name)} <span class="tag ${s.kind === 'fatura' ? 'f' : 'a'}">${s.kind === 'fatura' ? 'Fatura' : 'Abonelik'}</span></b><span>${whenTxt(r)}</span></button>
+    <div class="la"><b>${mm(num(s.amt), s.cur)}</b><small>${s.per === 'yil' ? 'yıllık' : 'aylık'}</small></div>
+    <div class="lb">${s.kind === 'fatura' && s.per !== 'yil' ? `<button class="sm ghost" data-billpay="${s.id}">Ödedim</button>` : ''}</div></div>`;
 }
 function upHTML(u) {
   const cls = u.late || u.days <= num(D.set.notif.days) ? 'soon' : '';
@@ -966,13 +1021,22 @@ $('dlgB').addEventListener('click', e => {
   const q = e.target.closest('[data-q]'), pk = e.target.closest('[data-pick]');
   if (pk) { closeDlg(); chooseFrom.fn(pk.dataset.pick); return; }
   if (!q) return;
-  const v = q.dataset.q; closeDlg();
+  closeDlg(); quickDo(q.dataset.q);
+});
+function quickDo(v) {
   if (v === 'gider' || v === 'gelir') { TXT = v; location.hash = 'harcama'; renderHarcama(); setTimeout(() => $('txAmt').focus(), 60); }
   else if (v === 'odeme') chooseFrom('Hangi borca ödeme?', D.debts.filter(d => d.bal > 0.5).map(d => ({id:d.id, n:`${d.bank} ${d.name || ''}`, s:`Kalan ${money(d.bal, d.cur)}`})), payDebt);
   else if (v === 'fatura') chooseFrom('Hangi fatura?', D.subs.filter(s => s.kind === 'fatura' && s.active).map(s => ({id:s.id, n:s.name, s:money(num(s.amt), s.cur)})), billPay);
   else if (v === 'borc') editDebt(null);
   else if (v === 'abone') editSub(null);
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-qa]'); if (b && D) { quickDo(b.dataset.qa); return; }
+  const l = e.target.closest('#lstTabs button'); if (l) { LST = l.dataset.l; renderOzet(); }
 });
+$('eye').onclick = () => { D.set.hide = !D.set.hide; save(); renderOzet(); };
+$('curb').onclick = () => { const order = ['TRY', 'USD', 'EUR', 'XAU'].filter(c => c === 'TRY' || rate(c)); OVCUR = order.at((order.indexOf(OVCUR) + 1) % order.length); renderOzet(); };
+$('ovMore').onclick = () => { const h = !$('safeCard').hidden; $('safeCard').hidden = h; $('ovMore').setAttribute('aria-expanded', !h); };
 
 // ---------- genel ----------
 function render() {

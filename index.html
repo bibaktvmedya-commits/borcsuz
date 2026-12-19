@@ -32,18 +32,25 @@
   <!-- ÖZET: durumum ne? -->
   <section id="t-ozet" class="tab">
     <div id="welcome"></div>
-    <div class="hero compact">
-      <div class="head">
-        <div class="ring g"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="trk" cx="60" cy="60" r="52"/><circle class="arc" id="rArc" cx="60" cy="60" r="52"/></svg><div class="rtxt"><b id="rPct">%0</b><span>ödendi</span></div></div>
-        <div class="sub">Kalan toplam borç</div>
-        <div class="big" id="hTotal">₺0</div>
-        <div id="hFinish" class="finish"></div>
-      </div>
+    <div class="ov" id="ov">
+      <div class="ov-top"><span class="sub">Toplam borç</span><button class="eye" id="eye" aria-label="Tutarları gizle"><svg viewBox="0 0 24 24"><path d="M12 5C6.5 5 2.7 9.2 1.5 12c1.2 2.8 5 7 10.5 7s9.3-4.2 10.5-7C21.3 9.2 17.5 5 12 5zm0 11a4 4 0 110-8 4 4 0 010 8zm0-2.2a1.8 1.8 0 100-3.6 1.8 1.8 0 000 3.6z"/></svg></button>
+        <a href="#rapor" class="ov-rep" aria-label="Aylık rapor"><svg viewBox="0 0 24 24"><path d="M6 2h9l5 5v13a2 2 0 01-2 2H6a2 2 0 01-2-2V4a2 2 0 012-2zm8 1.5V8h4.5M8 12h8M8 16h5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></a></div>
+      <div class="ov-mid"><div class="ov-big"><span id="hTotal">₺0</span><button class="curb" id="curb" aria-label="Para birimini değiştir">TRY</button></div><svg class="spark" id="spark" viewBox="0 0 120 50" aria-hidden="true"></svg></div>
+      <a class="ov-pnl" href="#rapor" id="pnl"></a>
+      <div id="hFinish" class="ov-fin"></div>
+      <button class="ov-more" id="ovMore" aria-expanded="false" aria-label="Bu ayın hesabını göster"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+      <div class="card safe" id="safeCard" hidden></div>
+    </div>
+    <div class="qa">
+      <button data-qa="odeme"><span><svg viewBox="0 0 24 24"><path d="M12 4v13m0 0l-6-6m6 6l6-6M5 21h14"/></svg></span>Ödeme yap</button>
+      <button data-qa="gider"><span><svg viewBox="0 0 24 24"><path d="M12 20V7m0 0l-6 6m6-6l6 6M5 3h14"/></svg></span>Harcama</button>
+      <button data-qa="gelir"><span><svg viewBox="0 0 24 24"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg></span>Gelir</button>
+      <button data-qa="abone"><span><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 11-2.3-5.6M20 4v5h-5"/></svg></span>Abonelik</button>
     </div>
     <div id="alerts"></div>
-    <div class="card safe" id="safeCard"></div>
-    <div class="card">
-      <div class="ch"><h2>Sıradaki ödemeler</h2><a href="#takvim" class="more">Takvim</a></div>
+    <details class="alloc" id="alloc"><summary><span>Dağılım</span><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2"/></svg><div class="abar" id="abar"></div></summary><div id="aleg"></div></details>
+    <div class="lst">
+      <div class="lst-tabs" id="lstTabs"><button data-l="all" aria-pressed="true">Tümü</button><button data-l="borc" aria-pressed="false">Borçlar</button><button data-l="fatura" aria-pressed="false">Faturalar</button><button data-l="abone" aria-pressed="false">Abonelik</button><a href="#takvim" class="lst-cal" aria-label="Takvim"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3.5 10h17M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.6"/></svg></a></div>
       <div id="upcoming"></div>
     </div>
   </section>
