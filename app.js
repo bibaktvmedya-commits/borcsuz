@@ -1179,6 +1179,18 @@ function boot() {
   D = st && st.data ? normalize(st.data) : fresh();
   $('app').hidden = false; afterOpen();
 }
-if ('serviceWorker' in navigator && !IN_FRAME && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator && !IN_FRAME && location.protocol === 'https:') {
+  // yeni sürüm: her açılışta ve uygulamaya geri dönüldüğünde kontrol edilir, gelince sayfa bir kez yenilenir
+  const hadCtl = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js', {updateViaCache:'none'}).then(reg => {
+    addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
+  }).catch(() => {});
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadCtl || reloaded) return; reloaded = true;
+    sessionStorage.setItem('borcsuz-upd', '1'); location.reload();
+  });
+  if (sessionStorage.getItem('borcsuz-upd')) { sessionStorage.removeItem('borcsuz-upd'); setTimeout(() => toast('Yeni sürüm yüklendi'), 600); }
+}
 boot();
 }
