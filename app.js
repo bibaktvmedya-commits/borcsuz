@@ -47,8 +47,13 @@ function cardMinPct(limit) { const o = O(); return limit <= 100000 ? o.min1 : li
 // TCMB dilimleri: 1 Ocak 2027'den itibaren 40 bin ve 200 bin TL (öncesinde 30 bin ve 180 bin)
 const cardTiers = () => today() >= '2027-01-01' ? [40000, 200000] : [30000, 180000];
 function cardRateFor(borc) { const o = O(), [t1, t2] = cardTiers(); return borc < t1 ? o.kf1 : borc <= t2 ? o.kf2 : o.kf3; }
+// Ek hesap: banka her ay işleyen faizi (KKDF ve BSMV dahil) son ödeme gününe kadar ister
+const kmhInt = d => d.bal * effRate(d);
+const kmhAuto = d => d.type === 'kmh' && !num(d.min);
+function payLabel(d) { return d.type === 'kart' ? 'Asgari' : kmhAuto(d) ? 'Faiz' : 'Ödeme'; }
 function minOf(d) {
   if (d.type === 'kart') return d.bal * cardMinPct(toTL(num(d.limit), 'TRY') || 0) / 100;
+  if (kmhAuto(d)) return Math.min(kmhInt(d), d.bal);
   return Math.min(num(d.min), d.bal);
 }
 function effRate(d) { const r = num(d.rate) / 100; return TAXED.includes(d.type) && d.cur === 'TRY' ? r * taxMult() : r; }
@@ -302,7 +307,7 @@ function whenTxt(r) {
 }
 function lstRow(r) {
   if (r.kind === 'borc') {
-    const d = r.d, tl = d.cur !== 'TRY' && debtTL(d) !== null ? `<small>${mm(debtTL(d))}</small>` : '';
+    const d = r.d, tl = kmhAuto(d) && !r.handled ? `<small>faiz ${mm(minOf(d), d.cur)}</small>` : d.cur !== 'TRY' && debtTL(d) !== null ? `<small>${mm(debtTL(d))}</small>` : '';
     return `<div class="lrow">${avatar(d.bank || d.name)}<button class="lt" data-edit="${d.id}"><b>${esc(d.bank || d.name)} <span class="tag">${TYPE_SHORT[d.type] || ''}</span></b><span>${whenTxt(r)}</span></button>
       <div class="la"><b>${mm(d.bal, d.cur)}</b>${tl}</div>
       <div class="lb">${r.handled ? '' : `<button class="sm ghost" data-skip="${d.id}">Ertele</button>`}<button class="sm ghost" data-pay="${d.id}">Öde</button></div></div>`;
@@ -386,7 +391,7 @@ function debtHTML(d) {
   let more = '';
   if (open) {
     const meta = [TYPES[d.type], d.rate ? `aylık ${pct(num(d.rate))} faiz${TAXED.includes(d.type) && d.cur === 'TRY' ? ' + vergi' : ''}` : 'faizsiz',
-      d.type === 'kart' ? `asgari ${money(minOf(d), d.cur)} (${pct(cardMinPct(num(d.limit)))})` : num(d.min) ? `aylık ${money(num(d.min), d.cur)}` : '',
+      d.type === 'kart' ? `asgari ${money(minOf(d), d.cur)} (${pct(cardMinPct(num(d.limit)))})` : d.type === 'kmh' ? `aylık faiz ≈ ${money(kmhInt(d), d.cur)}${d.cur === 'TRY' ? ' (vergi dahil)' : ''}` : num(d.min) ? `aylık ${money(num(d.min), d.cur)}` : '',
       `başlangıç ${money(d.start, d.cur)}`, s.total ? `${s.total} kez ertelendi` : ''].filter(Boolean);
     const hist = D.pays.filter(p => p.debt === d.id).sort((a, b) => b.date.localeCompare(a.date));
     more = `<div class="more-box"><div class="meta">${meta.map(m => `<span>${esc(m)}</span>`).join('')}</div>
@@ -425,7 +430,9 @@ function wireDebtForm(isNew) {
     }
     $('fHint').textContent = kart ? 'Faiz yazılmazsa borç tutarına göre Merkez Bankası üst sınırı kullanılır. Asgari ödeme limite göre otomatik hesaplanır.'
       : t === 'kredi' ? 'Kalan anaparayı ve sözleşmedeki aylık faizi yaz. Taksit tutarı ödeme planında yazar.'
+      : t === 'kmh' ? 'Kullandığın ek hesap tutarını yaz. Ödeme tutarını boş bırakırsan her ay işleyen faiz (KKDF ve BSMV dahil) hesaplanır ve son ödeme gününde hatırlatılır. Faiz oranını ve son ödeme gününü bankanın mesajından bakabilirsin.'
       : t === 'kisi' ? 'Faiz yoksa 0 bırak.' : '';
+    $('fMin').previousElementSibling.textContent = t === 'kmh' ? 'Aylık ödeme (boşsa faiz kadar)' : 'Aylık taksit / ödeme';
   };
   $('fType').onchange = () => upd(true);
   $('fCur').onchange = () => upd(true);
@@ -459,7 +466,7 @@ function payDebt(id) {
     <div class="grid2"><div><label for="pAmt">${d.type === 'alacak' ? 'Tahsil edilen' : 'Ödenen'} tutar (${d.cur === 'XAU' ? 'gram' : SYM[d.cur]})</label><input id="pAmt" name="amt" type="number" inputmode="decimal" step="any" min="0" required></div>
     <div><label for="pDate">Tarih</label><input id="pDate" name="date" type="date" value="${today()}" required></div>
     <div class="full"><label for="pNote">Not (isteğe bağlı)</label><input id="pNote" name="note" maxlength="60"></div></div>
-    <div class="row2" style="margin:0"><button type="button" class="ghost sm" id="qMin">${d.type === 'kart' ? 'Asgari' : 'Taksit'} kadar (${money(mn, d.cur)})</button><button type="button" class="ghost sm" id="qAll">Tamamı</button></div>`,
+    <div class="row2" style="margin:0"><button type="button" class="ghost sm" id="qMin">${d.type === 'kart' ? 'Asgari' : kmhAuto(d) ? 'Faiz' : 'Taksit'} kadar (${money(mn, d.cur)})</button><button type="button" class="ghost sm" id="qAll">Tamamı</button></div>`,
     [{label:'Vazgeç', cls:'ghost'}, {label:'Kaydet', v:'ok'}], (v, f) => {
       const amt = num(f.elements.amt.value); if (!(amt > 0)) return false;
       D.pays.push({id:uid(), debt:d.id, kind:'pay', amt, date:f.elements.date.value || today(), note:f.elements.note.value.trim()});
@@ -655,7 +662,7 @@ function download(name, text, type) {
   } catch (e) { toast('Dosya indirilemedi.'); }
 }
 function makeICS() {
-  const ds = [...DB().filter(d => d.due && d.bal > 0.5).map(d => ({id:d.id, due:d.due, what:`${d.bank} ${d.name || TYPES[d.type]} son ödeme günü`, desc:`${d.type === 'kart' ? 'Asgari ödeme' : 'Ödeme'}: yaklaşık ${money(minOf(d), d.cur)}.`})),
+  const ds = [...DB().filter(d => d.due && d.bal > 0.5).map(d => ({id:d.id, due:d.due, what:`${d.bank} ${d.name || TYPES[d.type]} son ödeme günü`, desc:`${d.type === 'kart' ? 'Asgari ödeme' : kmhAuto(d) ? 'Ek hesap faizi' : 'Ödeme'}: yaklaşık ${money(minOf(d), d.cur)}.`})),
     ...D.subs.filter(s => s.active && s.per !== 'yil').map(s => ({id:s.id, due:s.day, what:s.kind === 'fatura' ? `${s.name} faturası son gün` : `${s.name} yenileniyor`, desc:`Tutar: ${money(num(s.amt), s.cur)}.`}))];
   if (!ds.length) { toast('Ödeme günü girilmiş borç ya da fatura yok.'); return; }
   const now = new Date(), stamp = now.toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
@@ -833,7 +840,7 @@ function upcomingAll(days) {
   const out = [];
   for (const d of DB().filter(x => x.bal > 0.5)) {
     const di = dueInfo(d); if (!di) continue;
-    out.push({kind:'borc', id:d.id, name:d.bank || d.name, what:`${d.type === 'kart' ? 'Asgari' : 'Ödeme'} ${money(minOf(d), d.cur)}`, date:di.date, days:di.days, late:di.st === 'late', done:di.handled});
+    out.push({kind:'borc', id:d.id, name:d.bank || d.name, what:`${payLabel(d)} ${money(minOf(d), d.cur)}`, date:di.date, days:di.days, late:di.st === 'late', done:di.handled});
   }
   for (const s of D.subs.filter(x => x.active)) {
     const n = subNext(s);
