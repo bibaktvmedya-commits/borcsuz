@@ -44,7 +44,9 @@ function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add(
 
 // ---------- kural hesapları ----------
 function cardMinPct(limit) { const o = O(); return limit <= 100000 ? o.min1 : limit <= 200000 ? o.min2 : o.min3; }
-function cardRateFor(borc) { const o = O(); return borc < 30000 ? o.kf1 : borc <= 180000 ? o.kf2 : o.kf3; }
+// TCMB dilimleri: 1 Ocak 2027'den itibaren 40 bin ve 200 bin TL (öncesinde 30 bin ve 180 bin)
+const cardTiers = () => today() >= '2027-01-01' ? [40000, 200000] : [30000, 180000];
+function cardRateFor(borc) { const o = O(), [t1, t2] = cardTiers(); return borc < t1 ? o.kf1 : borc <= t2 ? o.kf2 : o.kf3; }
 function minOf(d) {
   if (d.type === 'kart') return d.bal * cardMinPct(toTL(num(d.limit), 'TRY') || 0) / 100;
   return Math.min(num(d.min), d.bal);
@@ -625,6 +627,8 @@ function renderAyar() {
   if (document.activeElement !== $('income')) $('income').value = D.bud.income || '';
   $('nOn').checked = D.set.notif.on; if (document.activeElement !== $('nDays')) $('nDays').value = D.set.notif.days;
   document.querySelectorAll('[data-o]').forEach(i => { if (document.activeElement !== i) i.value = O()[i.dataset.o]; });
+  const [t1, t2] = cardTiers(), k = n => n / 1000;
+  $('lo4').textContent = `Kart faizi, borç < ₺${k(t1)} bin`; $('lo5').textContent = `Kart faizi, ₺${k(t1)}–${k(t2)} bin`; $('lo6').textContent = `Kart faizi, > ₺${k(t2)} bin`;
 }
 function rateLine() {
   const r = D.set.rates;

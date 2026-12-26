@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app.css?v=8">
+<link rel="stylesheet" href="app.css?v=9">
 </head>
 <body>
 <div id="lock" hidden>
@@ -311,9 +311,9 @@
         <div><label for="o1">Asgari, limit ≤ ₺100 bin (%)</label><input id="o1" data-o="min1" type="number" inputmode="decimal"></div>
         <div><label for="o2">Asgari, ₺100–200 bin (%)</label><input id="o2" data-o="min2" type="number" inputmode="decimal"></div>
         <div><label for="o3">Asgari, limit > ₺200 bin (%)</label><input id="o3" data-o="min3" type="number" inputmode="decimal"></div>
-        <div><label for="o4">Kart faizi, borç &lt; ₺30 bin</label><input id="o4" data-o="kf1" type="number" inputmode="decimal" step="0.01"></div>
-        <div><label for="o5">Kart faizi, ₺30–180 bin</label><input id="o5" data-o="kf2" type="number" inputmode="decimal" step="0.01"></div>
-        <div><label for="o6">Kart faizi, > ₺180 bin</label><input id="o6" data-o="kf3" type="number" inputmode="decimal" step="0.01"></div>
+        <div><label for="o4" id="lo4">Kart faizi, borç &lt; ₺30 bin</label><input id="o4" data-o="kf1" type="number" inputmode="decimal" step="0.01"></div>
+        <div><label for="o5" id="lo5">Kart faizi, ₺30–180 bin</label><input id="o5" data-o="kf2" type="number" inputmode="decimal" step="0.01"></div>
+        <div><label for="o6" id="lo6">Kart faizi, > ₺180 bin</label><input id="o6" data-o="kf3" type="number" inputmode="decimal" step="0.01"></div>
         <div><label for="o7">Nakit avans faizi</label><input id="o7" data-o="av" type="number" inputmode="decimal" step="0.01"></div>
         <div><label for="o8">Gecikme farkı (puan)</label><input id="o8" data-o="gec" type="number" inputmode="decimal" step="0.01"></div>
         <div><label for="o9">KKDF (%)</label><input id="o9" data-o="kkdf" type="number" inputmode="decimal"></div>
@@ -343,6 +343,6 @@
 <div id="dlg" hidden><form id="dlgForm" class="sheet"><h2 id="dlgT"></h2><div id="dlgB"></div><div class="row2" id="dlgBtns"></div></form></div>
 <div id="toast" role="status"></div>
 
-<script src="app.js?v=8"></script>
+<script src="app.js?v=9"></script>
 </body>
 </html>
